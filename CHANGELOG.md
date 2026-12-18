@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 A release is cut when the script's behaviour changes, and `install.dixlase.net` is updated to serve the latest release at the same time.
 
+## [0.1.8] — 2026-12-18
+
+### Fixed
+
+- The warning about a PHP that lacks security fixes names PHP's releases of 2026-12-17 (8.3.38, 8.4.29, 8.5.14) and covers PHP 8.6 (8.6.1). It still named the releases of 2026-10-21, so PHP 8.3.36 and 8.3.37 passed without a warning. A test now fails when a PHP branch that CI runs has no entry (#56).
+
+### Changed (docs)
+
+- The deployment guides state the supported database floors (MySQL 8.4+, MariaDB 10.11+) and no longer offer PostgreSQL (#55).
+
+### Upgrade notes
+
+Nothing to do for the installer: every run downloads the script afresh. If it now warns about your PHP, update PHP before or after installing; the warning does not stop the install.
+
 ## [0.1.7] — 2026-11-08
 
 ### Changed
