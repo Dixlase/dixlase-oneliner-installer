@@ -63,7 +63,13 @@ run_checks() {
 }
 
 @test "php version: the table covers every branch CI runs" {
-    for branch in 8.3 8.4 8.5; do
-        grep -qE "'$branch' => '$branch\.[0-9]+'" "$INSTALL_PHP"
+    # Read the branches from the CI matrix, so a branch added there without a
+    # row here fails instead of passing silently.
+    ci="$BATS_TEST_DIRNAME/../.github/workflows/ci.yml"
+    branches="$(grep -E '^\s*php: \[' "$ci" | grep -oE "[0-9]+\.[0-9]+")"
+    [ -n "$branches" ]
+    for branch in $branches; do
+        grep -qE "'$branch' => '$branch\.[0-9]+'" "$INSTALL_PHP" \
+            || { echo "no row for PHP $branch in DIXLASE_PHP_SECURITY_RELEASES"; return 1; }
     done
 }
