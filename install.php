@@ -34,11 +34,14 @@ define('DIXLASE_INSTALLER_VERSION', '0.1.7');
 define('DIXLASE_MIN_PHP', '8.3.0');
 // Oldest patch release per supported PHP branch that carries the latest
 // security fixes. An older PHP gets a warning, never a stop. Update this
-// table when PHP ships a security release (last: 2026-10-21).
+// table when PHP ships a security release (last: 2026-12-17), and add a
+// row when CI starts testing a new branch (tests/10_php_version.bats checks
+// every branch in the CI matrix has one).
 define('DIXLASE_PHP_SECURITY_RELEASES', [
-    '8.3' => '8.3.36',
-    '8.4' => '8.4.27',
-    '8.5' => '8.5.12',
+    '8.3' => '8.3.38',
+    '8.4' => '8.4.29',
+    '8.5' => '8.5.14',
+    '8.6' => '8.6.1',
 ]);
 // Node floor for the Vite asset build, used when core's package.json declares
 // no engines.node. Vite 8 supports 20.19+ within 20.x and 22.12+ from there on
