@@ -72,6 +72,25 @@ sudo -iu dixlase php /var/www/dixlase/artisan migrate --force
 
 ## 5. Configure Nginx + PHP-FPM
 
+The site's files belong to `dixlase`, and PHP has to write them (`.env`, `storage/`, and the code itself during a core update). The distribution's default PHP-FPM pool runs as `www-data`, which cannot, and the site would answer with a 500. Give the site a pool of its own that runs as `dixlase`; `listen.owner` and `listen.group` let nginx open the socket:
+
+```bash
+sudo tee /etc/php/8.3/fpm/pool.d/dixlase.conf >/dev/null <<'CONF'
+[dixlase]
+user = dixlase
+group = dixlase
+listen = /run/php/php8.3-fpm-dixlase.sock
+listen.owner = www-data
+listen.group = www-data
+pm = dynamic
+pm.max_children = 10
+pm.start_servers = 2
+pm.min_spare_servers = 1
+pm.max_spare_servers = 3
+CONF
+sudo php-fpm8.3 -t && sudo systemctl reload php8.3-fpm
+```
+
 Add `/etc/nginx/sites-available/dixlase.conf`. Until the install wizard in step 7 is finished, whoever opens the site first can create the admin account, so the vhost only lets your own IP address through for now (replace `203.0.113.10`; check it with `curl -s https://ifconfig.me` from your own machine):
 
 ```nginx
@@ -102,7 +121,7 @@ server {
         deny all;
 
         include fastcgi_params;
-        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+        fastcgi_pass unix:/run/php/php8.3-fpm-dixlase.sock;
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
         # Core updates can exceed nginx's default 60s; allow PHP's 300s.
         fastcgi_read_timeout 300s;
@@ -144,11 +163,13 @@ sudo nano /etc/nginx/sites-available/dixlase.conf   # delete the allow/deny line
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-Instead of the browser, you can also finish setup from the shell with `php artisan dls:install` (see `php artisan dls:install --help`) before step 5; then the vhost needs no IP restriction.
+Instead of the browser, you can also finish setup from the shell before step 5 with `sudo -iu dixlase php /var/www/dixlase/artisan dls:install` (add `--help` for its options); then the vhost needs no IP restriction.
+
+Run every `artisan` command as `dixlase`, never as root: a root run leaves root-owned files, such as the day's log, that the site cannot write afterwards.
 
 ## Hardening checklist (post-install)
 
-- File permissions: keep ownership at `dixlase:dixlase`, `storage/` and `bootstrap/cache/` writable, everything else read-only for the webserver user
+- File permissions: keep ownership at `dixlase:dixlase` and give nginx's user (`www-data`) no write access; PHP runs as `dixlase` and needs to write the code for core updates from the admin panel
 - `sudo systemctl enable --now php8.3-fpm nginx mariadb`
 - `ufw allow 'Nginx Full' && ufw enable` (or your distribution's firewall)
 - Fail2ban or CrowdSec for SSH + HTTP brute-force protection
