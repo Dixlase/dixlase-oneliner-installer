@@ -72,6 +72,25 @@ sudo -iu dixlase php /var/www/dixlase/artisan migrate --force
 
 ## 5. Nginx + PHP-FPM 設定
 
+サイトのファイルは `dixlase` の所有で、PHP はそこに書き込む必要があります (`.env`、`storage/`、コア更新のときはコード自体)。ディストリビューションの既定の PHP-FPM プールは `www-data` で動くため書き込めず、サイトは 500 を返します。`dixlase` で動くプールをサイト専用に作ってください。`listen.owner` と `listen.group` は、nginx がソケットを開けるようにするためのものです:
+
+```bash
+sudo tee /etc/php/8.3/fpm/pool.d/dixlase.conf >/dev/null <<'CONF'
+[dixlase]
+user = dixlase
+group = dixlase
+listen = /run/php/php8.3-fpm-dixlase.sock
+listen.owner = www-data
+listen.group = www-data
+pm = dynamic
+pm.max_children = 10
+pm.start_servers = 2
+pm.min_spare_servers = 1
+pm.max_spare_servers = 3
+CONF
+sudo php-fpm8.3 -t && sudo systemctl reload php8.3-fpm
+```
+
 `/etc/nginx/sites-available/dixlase.conf` を作成します。手順 7 のインストールウィザードが終わるまでは、最初にサイトを開いた人が管理者アカウントを作れてしまうため、当面は自分の IP アドレスだけを通します (`203.0.113.10` を置き換えてください。自分の端末で `curl -s https://ifconfig.me` を実行すると確認できます):
 
 ```nginx
@@ -102,7 +121,7 @@ server {
         deny all;
 
         include fastcgi_params;
-        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+        fastcgi_pass unix:/run/php/php8.3-fpm-dixlase.sock;
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
         # コア更新は nginx 既定の 60s を超え得るため PHP の 300s まで許可
         fastcgi_read_timeout 300s;
@@ -144,11 +163,13 @@ sudo nano /etc/nginx/sites-available/dixlase.conf   # allow/deny の行を削除
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-ブラウザの代わりに、手順 5 の前にシェルから `php artisan dls:install` でセットアップを済ませることもできます (`php artisan dls:install --help` を参照)。その場合、vhost に IP 制限は要りません。
+ブラウザの代わりに、手順 5 の前にシェルから `sudo -iu dixlase php /var/www/dixlase/artisan dls:install` でセットアップを済ませることもできます (オプションは `--help` で確認できます)。その場合、vhost に IP 制限は要りません。
+
+`artisan` のコマンドは root ではなく、必ず `dixlase` で実行してください。root で実行すると、その日のログなど root の所有のファイルが残り、その後サイトが書き込めなくなります。
 
 ## ハードニングチェックリスト (インストール後)
 
-- パーミッション: 所有者を `dixlase:dixlase` に、`storage/` と `bootstrap/cache/` を書込可、それ以外は Web サーバユーザから read-only
+- パーミッション: 所有者は `dixlase:dixlase` のままにし、nginx のユーザー (`www-data`) には書き込みを許可しない。PHP は `dixlase` で動き、管理画面からのコア更新のためにコードにも書き込む
 - `sudo systemctl enable --now php8.3-fpm nginx mariadb`
 - `ufw allow 'Nginx Full' && ufw enable` (またはディストリ標準のファイアウォール)
 - Fail2ban もしくは CrowdSec で SSH / HTTP ブルートフォース対策
