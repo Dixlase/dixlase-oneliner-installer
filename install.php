@@ -516,7 +516,7 @@ function composer_bin(): string
     }
 
     if (file_exists('composer.phar')) {
-        return PHP_BINARY . ' composer.phar';
+        return escapeshellarg(PHP_BINARY) . ' composer.phar';
     }
 
     return 'composer';
@@ -1648,7 +1648,7 @@ function setup_environment(string $dir, bool $envExisted): void
 
     if (file_exists($artisan)) {
         $escDir = escapeshellarg($dir);
-        exec(PHP_BINARY . " {$escDir}/artisan key:generate --force 2>&1", $output, $code);
+        exec(escapeshellarg(PHP_BINARY) . " {$escDir}/artisan key:generate --force 2>&1", $output, $code);
 
         if ($code === 0) {
             info('Application key generated');
@@ -1795,7 +1795,7 @@ function create_storage_link(string $dir): void
     }
 
     $escDir = escapeshellarg($dir);
-    exec(PHP_BINARY . " {$escDir}/artisan storage:link 2>&1", $output, $code);
+    exec(escapeshellarg(PHP_BINARY) . " {$escDir}/artisan storage:link 2>&1", $output, $code);
 
     if ($code === 0) {
         info('Storage symlink created');
