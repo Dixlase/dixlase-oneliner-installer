@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 A release is cut when the script's behaviour changes, and `install.dixlase.net` is updated to serve the latest release at the same time.
 
+## [0.1.9] — 2026-12-30
+
+### Fixed
+
+- A PHP whose path contains a space, such as Laravel Herd's on macOS, no longer breaks the install's PHP commands. The application key was not generated and a warning was shown; the `storage:link` fallback and a local `composer.phar` had the same problem (#61).
+
+### Changed (docs)
+
+- The VPS guide runs the site in its own PHP-FPM pool as `dixlase`, and runs every `artisan` command as `dixlase`. The distribution's default pool runs as `www-data`, which cannot write the site's files, so a site set up by the guide answered with a 500 (#59).
+
+### Upgrade notes
+
+Nothing to do for the installer: every run downloads the script afresh. If an earlier run warned that it could not generate the application key, the core creates the key on the first visit, so the site needs nothing either.
+
 ## [0.1.8] — 2026-12-18
 
 ### Fixed
